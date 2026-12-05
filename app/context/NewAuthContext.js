@@ -988,19 +988,35 @@ export const AuthProvider = ({ children }) => {
         throw new Error("User not authenticated");
       }
 
-      // Validate that the user has the requested role
-      const freshUserData = await apiService.getUserById(user.id);
+      // Validate that the user has the requested role. Prefer a fresh fetch, but
+      // fall back to the cached session data when the network is unreachable —
+      // the switch is a local state change and the cached object already carries
+      // both profiles (that is exactly why Settings offered the switch at all).
+      let profileSource = userData;
+      try {
+        profileSource = (await apiService.getUserById(user.id)) || userData;
+      } catch (fetchError) {
+        console.warn(
+          "Role switch: could not refresh user data, using cached session:",
+          fetchError?.message
+        );
+      }
+
+      if (!profileSource) {
+        throw new Error("Unable to verify user profiles");
+      }
+
       const hasRequestedRole =
-        (newRole === "FREELANCER" && freshUserData.freelancer) ||
-        (newRole === "CLIENT" && freshUserData.client);
+        (newRole === "FREELANCER" && profileSource.freelancer) ||
+        (newRole === "CLIENT" && profileSource.client);
 
       if (!hasRequestedRole) {
         throw new Error(`User does not have ${newRole} profile`);
       }
 
       // Create updated user data with new role using dynamic determination
-      const dynamicRole = determineUserRole(freshUserData, newRole);
-      const updatedUserData = { ...freshUserData, role: dynamicRole };
+      const dynamicRole = determineUserRole(profileSource, newRole);
+      const updatedUserData = { ...profileSource, role: dynamicRole };
 
       // Update local state
       setUserData(updatedUserData);
@@ -1008,10 +1024,10 @@ export const AuthProvider = ({ children }) => {
 
       // Set the appropriate profile
       let profileData = null;
-      if (dynamicRole === "FREELANCER" && freshUserData.freelancer) {
-        profileData = freshUserData.freelancer;
-      } else if (dynamicRole === "CLIENT" && freshUserData.client) {
-        profileData = freshUserData.client;
+      if (dynamicRole === "FREELANCER" && profileSource.freelancer) {
+        profileData = profileSource.freelancer;
+      } else if (dynamicRole === "CLIENT" && profileSource.client) {
+        profileData = profileSource.client;
       }
 
       if (profileData) {

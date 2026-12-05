@@ -16,6 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { formatDistanceToNow } from "date-fns";
+import Toast from "react-native-toast-message";
 import apiService from "../lib/apiService";
 import { useAuth } from "../context/NewAuthContext";
 import { useTheme } from "../context/ThemeContext";
@@ -42,6 +43,74 @@ const NotificationScreen = () => {
   const fetchNotifications = async (pageNum, shouldReset = false) => {
     try {
       if (pageNum === 1) setLoading(true);
+
+      // 👻 Dev-only mock: show sample notifications without hitting the API
+      if (__DEV__) {
+        const mockNotifications = [
+          {
+            id: 'mock-notif-1',
+            title: 'New Job Assignment',
+            message: 'Client "Mayur Agarwal" has assigned you a new job.',
+            type: 'JOB_UPDATE',
+            data: { jobId: 'c6d60572-ffb6-4422-9606-a93da5187918' },
+            isRead: false,
+            createdAt: new Date().toISOString(),
+            mock: true,
+          },
+          {
+            id: 'mock-notif-2',
+            title: 'New Message',
+            message: 'Freelender "Shreem Agrawal" sent you a message.',
+            type: 'CHAT',
+            data: { threadId: 'b06cdf89-1387-4279-9e4c-7653c836d25e', jobId: 'c6d60572-ffb6-4422-9606-a93da5187918' },
+            isRead: false,
+            createdAt: new Date(Date.now() - 3600000).toISOString(),
+            mock: true,
+          },
+          {
+            id: 'mock-notif-3',
+            title: 'Payment Received',
+            message: '₹5,000 payment received for job "8td8tx8tx8tx".',
+            type: 'PAYMENT',
+            data: {},
+            isRead: true,
+            createdAt: new Date(Date.now() - 86400000).toISOString(),
+            mock: true,
+          },
+          {
+            id: 'mock-notif-4',
+            title: 'New Review',
+            message: 'Client left you a 5-star review!',
+            type: 'REVIEW',
+            data: {},
+            isRead: false,
+            createdAt: new Date(Date.now() - 172800000).toISOString(),
+            mock: true,
+          },
+        ];
+
+        // Apply the same sorting logic the real API would use
+        const sortedData = [...mockNotifications].sort(
+          (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+
+        if (shouldReset) {
+          setNotifications(sortedData);
+        } else {
+          setNotifications(prev => {
+            const combined = [...prev, ...sortedData];
+            return combined.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+          });
+        }
+
+        // Mock pagination: only 1 page of 4
+        setHasMore(false);
+        setPage(1);
+
+        // Skip the real API call
+        console.log('👻 Dev-mode mock notifications loaded (4 sample notifications)');
+        return;
+      }
 
       const response = await apiService.getNotifications(userData.id, pageNum);
 
@@ -96,15 +165,40 @@ const NotificationScreen = () => {
   const [modalVisible, setModalVisible] = useState(false);
 
   const handleNotificationPress = async (notification) => {
+    // 👻 Dev-mode: if this is a mock notification, skip the API mark-as-read
+    // (the ID is fabricated for UI testing) and show aToast identifying the type
+    if (notification.mock) {
+      const typeLabels = {
+        JOB_UPDATE: 'JOB_UPDATE',
+        CHAT: 'CHAT',
+        PAYMENT: 'PAYMENT',
+        REVIEW: 'REVIEW',
+      };
+      Toast.show({
+        type: 'info',
+        text1: 'Mock notification tapped',
+        text2: `Type: ${typeLabels[notification.type] || notification.type}`,
+        visibilityTime: 3000,
+      });
+      // Still open the modal so the UI can be inspected
+      setSelectedNotification(notification);
+      setModalVisible(true);
+      return;
+    }
+
     // 1. Mark as read immediately in UI
     if (!notification.isRead) {
       const updatedList = notifications.map(n =>
         n.id === notification.id ? { ...n, isRead: true } : n
       );
       setNotifications(updatedList);
+    }
 
-      // 2. Call API in background
-      apiService.markNotificationRead(notification.id);
+    // 2. Call API in background
+    try {
+      await apiService.markNotificationRead(notification.id);
+    } catch (error) {
+      console.error('Failed to mark notification read:', error);
     }
 
     // 3. Open modal popup with complete message
@@ -115,12 +209,14 @@ const NotificationScreen = () => {
   const handleAction = () => {
     if (!selectedNotification) return;
     const { type, data } = selectedNotification;
-    setModalVisible(false);
 
+    // Navigate FIRST, then close modal after navigation pushes.
+    // JobDetailsChat (root navigator, takes { jobId }) is how the rest of the
+    // app opens a job by ID — 'JobDetails' lives only inside the client's
+    // Create Job stack and expects formData, so it can't be reached from here.
     if (type === 'JOB_UPDATE' && data?.jobId) {
-      // navigation.navigate('JobDetails', { jobId: data.jobId });
-    } else if (data?.threadId) {
-      // Chat notifications and job application notifications both carry the chat thread
+      navigation.navigate('JobDetailsChat', { jobId: data.jobId });
+    } else if (type === 'JOB_APPLICATION' && data?.threadId) {
       if (userData?.role === 'CLIENT') {
         navigation.navigate('ClientChat', {
           threadId: data.threadId,
@@ -143,7 +239,49 @@ const NotificationScreen = () => {
           }
         });
       }
+    } else if (data?.threadId) {
+      // Chat notifications (type === 'CHAT' or any with threadId)
+      if (userData?.role === 'CLIENT') {
+        navigation.navigate('ClientChat', {
+          threadId: data.threadId,
+          jobId: data.jobId,
+          projectId: data.projectId || data.jobId,
+          freelancer: {
+            user: { id: data.senderId, fullName: data.senderName || 'Freelancer' },
+            profilePhoto: data.senderImage,
+            id: data.freelancerId || data.senderId
+          }
+        });
+      } else {
+        navigation.navigate('FreelancerChat', {
+          threadId: data.threadId,
+          projectId: data.projectId,
+          client: {
+            user: { id: data.senderId, fullName: data.senderName || 'Client' },
+            profilePhoto: data.senderImage,
+            id: data.senderId
+          }
+        });
+      }
+    } else if (type === 'PAYMENT') {
+      navigation.navigate('EarningsOverview');
+    } else if (type === 'REVIEW') {
+      navigation.navigate('ProfileOverview', { screen: 'Reviews' });
+    } else if (type === 'SYSTEM') {
+      // Generic system notification — no specific destination
+    } else if (type === 'WORK_SUBMITTED' && data?.jobId) {
+      navigation.navigate('JobDetailsChat', { jobId: data.jobId });
+    } else if (type === 'DISPUTE_OPENED' && data?.jobId) {
+      navigation.navigate('JobDetailsChat', { jobId: data.jobId });
+    } else if (data?.jobId) {
+      // Any other job-scoped notification (JOB_ASSIGNED, JOB_COMPLETED,
+      // JOB_CANCELLED, JOB_STARTED, DEADLINE_WARNING, PRICE_CHANGE_* …)
+      // carries { jobId } — open the job instead of silently closing.
+      navigation.navigate('JobDetailsChat', { jobId: data.jobId });
     }
+
+    // Close modal AFTER navigation completes
+    setModalVisible(false);
   };
 
   const getIconForType = (type) => {
@@ -306,12 +444,14 @@ const NotificationScreen = () => {
                       <Text style={styles.modalActionButtonText}>Open Chat</Text>
                     </TouchableOpacity>
                   )}
-                  <TouchableOpacity
-                    style={styles.modalDismissButton}
-                    onPress={() => setModalVisible(false)}
-                  >
-                    <Text style={styles.modalDismissButtonText}>Close</Text>
-                  </TouchableOpacity>
+                  {!(selectedNotification.type === 'CHAT' || selectedNotification.data?.threadId) && (
+                    <TouchableOpacity
+                      style={styles.modalActionButton}
+                      onPress={handleAction}
+                    >
+                      <Text style={styles.modalActionButtonText}>Open</Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
               </>
             )}
