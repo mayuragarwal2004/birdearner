@@ -224,19 +224,26 @@ const NotificationScreen = () => {
           projectId: data.projectId || data.jobId,
           freelancer: {
             user: { id: data.senderId, fullName: data.senderName || 'Freelancer' },
+            userId: data.senderId,
             profilePhoto: data.senderImage,
             id: data.freelancerId || data.senderId
-          }
+          },
+          receiverId: data.senderId,
+          freelancerUserId: data.senderId,
         });
       } else {
         navigation.navigate('FreelancerChat', {
           threadId: data.threadId,
-          projectId: data.projectId,
+          jobId: data.jobId || data.projectId,
+          projectId: data.projectId || data.jobId,
           client: {
             user: { id: data.senderId, fullName: data.senderName || 'Client' },
+            userId: data.senderId,
             profilePhoto: data.senderImage,
-            id: data.senderId
-          }
+            id: data.clientId || data.senderId
+          },
+          receiverId: data.senderId,
+          clientUserId: data.senderId,
         });
       }
     } else if (data?.threadId) {

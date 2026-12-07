@@ -14,7 +14,8 @@ export default {
             image: "./assets/splash-logo-name.png",
             resizeMode: "contain",
             backgroundColor: "#4B0082",
-            imageWidth: 360,
+            // Keep well under phone width so the bird + name aren't clipped
+            imageWidth: 200,
         },
         ios: {
             bundleIdentifier: "com.birdearner.birdearner",
@@ -112,7 +113,8 @@ export default {
                     image: "./assets/splash-logo-name.png",
                     resizeMode: "contain",
                     backgroundColor: "#4B0082",
-                    imageWidth: 360,
+                    // Keep well under phone width so the bird + name aren't clipped
+                    imageWidth: 200,
                 },
             ],
         ],

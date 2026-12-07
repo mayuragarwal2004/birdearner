@@ -32,7 +32,7 @@ const FreelancerChatList = () => {
   const styles = getStyles(currentTheme);
 
   const fetchChatThreads = async (isRefreshing = false) => {
-    const freelancerId = userData?.freelancer?.id;
+    let freelancerId = userData?.freelancer?.id;
     console.log("=== FreelancerChatList Debug ===");
     console.log("userData:", JSON.stringify(userData?.id, null, 2));
     console.log("userData.freelancer:", JSON.stringify(userData?.freelancer, null, 2));
@@ -46,11 +46,29 @@ const FreelancerChatList = () => {
       await api.init();
       console.log("Token available:", !!api.token);
 
+      if (!freelancerId && userData?.id) {
+        try {
+          const profile = await api.getFreelancerProfile(userData.id);
+          freelancerId = profile?.id || profile?.data?.id;
+        } catch {
+          freelancerId = null;
+        }
+      }
+      if (!freelancerId) {
+        setChatThreads([]);
+        return;
+      }
+
       const response = await api.getFreelancerConversations(freelancerId);
       console.log("Raw API response:", JSON.stringify(response));
+      const threads = Array.isArray(response)
+        ? response
+        : Array.isArray(response?.data)
+          ? response.data
+          : [];
 
-      if (response && Array.isArray(response)) {
-        const uniqueJobIds = [...new Set(response.map(conv => conv.jobId).filter(Boolean))];
+      if (threads.length > 0) {
+        const uniqueJobIds = [...new Set(threads.map(conv => conv.jobId).filter(Boolean))];
         const projectTypes = {};
         await Promise.all(uniqueJobIds.map(async (jobId) => {
           try {
@@ -60,7 +78,7 @@ const FreelancerChatList = () => {
             // lookup failure tolerated - chat stays visible (unknown type is never filtered out)
           }
         }));
-        const formattedThreads = response.map(conv => ({
+        const formattedThreads = threads.map(conv => ({
           ...conv,
           isStarred: conv.isStarred || false,
           projectType: projectTypes[conv.jobId] || conv.projectType
@@ -68,6 +86,7 @@ const FreelancerChatList = () => {
         console.log("Formatted threads count:", formattedThreads.length);
         setChatThreads(formattedThreads);
       } else {
+        setChatThreads([]);
         console.log("Response was not an array:", typeof response, response);
       }
     } catch (err) {
@@ -117,7 +136,9 @@ const FreelancerChatList = () => {
           threadId: item.id,
           full_name: clientName,
           profileImage: item.otherUser?.profilePhoto,
-          client: item.otherUser
+          client: item.otherUser,
+          receiverId: item.otherUser?.userId || item.otherUser?.user?.id,
+          clientUserId: item.otherUser?.userId || item.otherUser?.user?.id,
         })}
       >
         <Image source={profileImage} style={styles.avatar} />

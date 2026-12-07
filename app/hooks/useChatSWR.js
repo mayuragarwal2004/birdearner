@@ -253,16 +253,23 @@ export const useChatData = (role, params) => {
       const api = ApiService;
       await api.init();
 
-      // Get receiver ID with fallbacks - ensure it's a User ID
-      // receiverId should be the User ID of the other person in the chat
-      let receiverId = role === 'freelancer'
-        ? (params.clientUserId || params.client?.userId || params.client?.user?.id)
-        : (params.freelancerUserId || params.freelancer?.userId || params.freelancer?.user?.id);
+      // receiverId must be the other party's User ID (not client/freelancer record id)
+      const fromParams = role === 'freelancer'
+        ? (params.receiverId || params.clientUserId || params.client?.userId || params.client?.user?.id)
+        : (params.receiverId || params.freelancerUserId || params.freelancer?.userId || params.freelancer?.user?.id);
 
-      // If still missing, try to get from thread if it exists
-      if (!receiverId && thread) {
-        receiverId = role === 'freelancer' ? thread.clientUserId : thread.freelancerUserId;
-      }
+      const fromThread = thread
+        ? (role === 'freelancer'
+          ? (thread.clientUserId || thread.otherUser?.userId || thread.otherUser?.user?.id)
+          : (thread.freelancerUserId || thread.otherUser?.userId || thread.otherUser?.user?.id))
+        : null;
+
+      // Last resort: other participant already present in loaded messages
+      const fromMessages = (messages || []).find(
+        (msg) => msg?.senderId && msg.senderId !== userData?.id
+      )?.senderId;
+
+      let receiverId = fromParams || fromThread || fromMessages || null;
 
       if (!receiverId) {
         console.error('SendMessage - Error: Receiver ID not found. Params:', params, 'Thread:', thread);
@@ -312,7 +319,7 @@ export const useChatData = (role, params) => {
         text2: error.message,
       });
     }
-  }, [thread?.id, userData?.id, role, params, addOptimisticMessage, mutateMessages]);
+  }, [thread, messages, userData?.id, role, params, addOptimisticMessage, mutateMessages]);
 
   // Action handlers with SWR mutations
   const handleRequestCompletion = useCallback(async () => {

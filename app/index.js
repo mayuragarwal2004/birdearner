@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createStackNavigator } from "@react-navigation/stack";
 import { LinearGradient } from "expo-linear-gradient";
 import { View, StyleSheet, Platform, Text, Dimensions } from "react-native";
+import * as SplashScreen from "expo-splash-screen";
 import {
   getMessaging,
   getToken,
@@ -530,6 +531,27 @@ function renderLucideIcon(focused, IconComponent = LucideBird, iconColor) {
   );
 }
 
+/** Hides the native splash once auth boot finishes (or after a hard timeout).
+ * Must not live only in Intro — cached sessions remount straight to MainTabs and
+ * would cancel Intro's hide timer, freezing the splash on release APKs. */
+function SplashGate() {
+  const { loading } = useAuth();
+
+  useEffect(() => {
+    if (loading) return;
+    SplashScreen.hideAsync().catch(() => {});
+  }, [loading]);
+
+  useEffect(() => {
+    const failsafe = setTimeout(() => {
+      SplashScreen.hideAsync().catch(() => {});
+    }, 8000);
+    return () => clearTimeout(failsafe);
+  }, []);
+
+  return null;
+}
+
 // Main App Component
 export function App() {
   const { userData } = useAuth();
@@ -661,6 +683,8 @@ export function App() {
       : "Intro";
 
   return (
+    <>
+      <SplashGate />
     <Stack.Navigator
       key={navigatorKey}
       screenOptions={{ headerShown: false }}
@@ -778,6 +802,7 @@ export function App() {
         </>
       )}
     </Stack.Navigator>
+    </>
   );
 }
 

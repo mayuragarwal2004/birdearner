@@ -66,8 +66,10 @@ const { calculateBirdFee } = require("../utils/feeCalculator");
 
 const PURPLE = "#7B2CFF";
 
-// Saved-address pager shows exactly 2 cards per swipeable page
-const SAVED_ADDRESS_GAP = 8;
+// Saved-address pager shows exactly 2 cards per swipeable page. Pages are
+// padded by GAP / 2 on each side so the gutter between two cards, and between
+// the last card of a page and the first card of the next, is always GAP.
+const SAVED_ADDRESS_GAP = 12;
 
 function chunkIntoPairs(list) {
   const pages = [];
@@ -127,8 +129,11 @@ const JobRequirementsScreen = ({ navigation, route }) => {
   const [selectedSavedAddressId, setSelectedSavedAddressId] = useState(null);
   // Measured width of the saved-address row so each page fits exactly 2 cards
   const [savedAddressRowWidth, setSavedAddressRowWidth] = useState(0);
+  // card + GAP + card + GAP/2 padding on both sides === one full page width
   const savedAddressCardWidth =
-    savedAddressRowWidth > 0 ? (savedAddressRowWidth - SAVED_ADDRESS_GAP) / 2 : 0;
+    savedAddressRowWidth > 0
+      ? (savedAddressRowWidth - SAVED_ADDRESS_GAP * 2) / 2
+      : 0;
   // Which swipe page is visible — drives the slide dots below the cards
   const [savedAddressPageIndex, setSavedAddressPageIndex] = useState(0);
   const handleSavedAddressScroll = (event) => {
@@ -2311,6 +2316,7 @@ const getStyles = (currentTheme, isDark, bottomInset = 0) => {
     savedAddressPage: {
       flexDirection: "row",
       gap: SAVED_ADDRESS_GAP,
+      paddingHorizontal: SAVED_ADDRESS_GAP / 2,
     },
     savedAddressChip: {
       maxWidth: 200,

@@ -277,7 +277,9 @@ export const AuthProvider = ({ children }) => {
           console.log(`Session restored with role: ${updatedUserData.role}`);
         } catch (error) {
           if (error?.isAuthError) {
-            // Token rejected — unauthorized handler already clears session
+            // Token rejected — unauthorized handler already clears session.
+            // Still clear loading so SplashGate can dismiss the native splash.
+            setLoading(false);
             return;
           }
           if (
@@ -298,6 +300,7 @@ export const AuthProvider = ({ children }) => {
             setUserData(null);
             setUserProfile(null);
             setAuthToken(null);
+            setLoading(false);
             return;
           }
           console.warn(

@@ -26,17 +26,19 @@ const Intro = ({ navigation }) => {
     }
   };
 
-  // Keep the native splash (logo + name) up the whole time so the user only
-  // ever sees one branded screen, then reveal Login / MainTabs underneath.
+  // Navigate once auth is ready. Native splash hide is owned by SplashGate in
+  // App — do NOT delay hideAsync here. A cached session remounts the stack to
+  // MainTabs and would cancel a delayed timer, leaving the splash stuck forever
+  // (common on release APKs; easy to miss in __DEV__).
   useEffect(() => {
     if (loading) {
       return;
     }
 
-    const timer = setTimeout(async () => {
-      await SplashScreen.hideAsync().catch(() => {});
+    const timer = setTimeout(() => {
+      SplashScreen.hideAsync().catch(() => {});
       navigateToNextScreen();
-    }, __DEV__ ? 150 : 900);
+    }, 150);
 
     return () => clearTimeout(timer);
   }, [loading, user, userData?.mobile]);

@@ -148,13 +148,25 @@ const ClientChatList = () => {
       setError(false);
       try {
         await apiService.init();
-        const clientId = userData?.client?.id;
+        let clientId = userData?.client?.id;
+        if (!clientId && userData?.id) {
+          try {
+            const profile = await apiService.getClientProfile(userData.id);
+            clientId = profile?.id || profile?.data?.id;
+          } catch {
+            clientId = null;
+          }
+        }
         if (!clientId) {
           setChatThreads([]);
           return;
         }
         const response = await apiService.getClientConversations(clientId);
-        const threads = Array.isArray(response) ? response : [];
+        const threads = Array.isArray(response)
+          ? response
+          : Array.isArray(response?.data)
+            ? response.data
+            : [];
         setChatThreads(
           threads.map((conv) => ({
             ...conv,
@@ -169,7 +181,7 @@ const ClientChatList = () => {
         setRefreshing(false);
       }
     },
-    [userData?.client?.id]
+    [userData?.client?.id, userData?.id]
   );
 
   useFocusEffect(
@@ -197,7 +209,8 @@ const ClientChatList = () => {
         title: item.jobTitle,
         status: item.jobStatus,
       },
-      receiverId: item.otherUser?.userId,
+      receiverId: item.otherUser?.userId || item.otherUser?.user?.id,
+      freelancerUserId: item.otherUser?.userId || item.otherUser?.user?.id,
       full_name: item.otherUser?.user?.fullName,
     });
   };

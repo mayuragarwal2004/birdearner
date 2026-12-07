@@ -10,8 +10,8 @@ import { Platform } from "react-native";
 // stopped resolving and every request failed with "Network request failed".
 // To use a tunnel instead, start cloudflared and paste its fresh
 // https://<random>.trycloudflare.com/api URL here.
-const DEV_API_BASE_URL = "http://10.189.45.249:3001/api";
-//const DEV_API_BASE_URL = "https://api.birdearner.com/api";
+// const DEV_API_BASE_URL = "http://10.189.45.249:3001/api";
+const DEV_API_BASE_URL = "https://api.birdearner.com/api";
 
 const PROD_API_BASE_URL = "https://api.birdearner.com/api";
 const API_BASE_URL = __DEV__ ? DEV_API_BASE_URL : PROD_API_BASE_URL;
@@ -1385,17 +1385,19 @@ class ApiService {
   async getUserConversations(userId, page = 1, limit = 20) {
     try {
       const userRes = await this.getCurrentUser();
-      const role = userRes?.data?.role;
+      const role = userRes?.role || userRes?.data?.role;
 
       if (role === 'CLIENT') {
         const clientRes = await this.getClientProfile(userId);
-        if (clientRes?.data?.id) {
-          return await this.getClientConversations(clientRes.data.id, page, limit);
+        const clientId = clientRes?.id || clientRes?.data?.id;
+        if (clientId) {
+          return await this.getClientConversations(clientId, page, limit);
         }
       } else {
         const freelancerRes = await this.getFreelancerProfile(userId);
-        if (freelancerRes?.data?.id) {
-          return await this.getFreelancerConversations(freelancerRes.data.id, page, limit);
+        const freelancerId = freelancerRes?.id || freelancerRes?.data?.id;
+        if (freelancerId) {
+          return await this.getFreelancerConversations(freelancerId, page, limit);
         }
       }
       return [];
