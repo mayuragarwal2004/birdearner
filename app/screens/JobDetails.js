@@ -103,7 +103,7 @@ const JobDetailsScreen = ({ route, navigation }) => {
     setModalVisible(true);
   };
 
-  // Pays only the shortfall through Razorpay (the wallet is credited with it), then posts the job.
+  // Pays only the shortfall through the active payment gateway (the wallet is credited with it), then posts the job.
   // The job's full budget is then reserved from the wallet by the existing create-job step.
   const payShortfallAndPost = async () => {
     const paid = await payAmountToWallet({
@@ -316,7 +316,7 @@ const JobDetailsScreen = ({ route, navigation }) => {
   };
 
   // Accepting a revised price reserves the extra amount from the wallet. If the wallet is short,
-  // only the shortfall is paid through Razorpay first, then the price is accepted.
+  // only the shortfall is paid through the active payment gateway first, then the price is accepted.
   const acceptRevisedPrice = async () => {
     try {
       const newAmount = Number(currentJob.priceChangeRequested) || 0;

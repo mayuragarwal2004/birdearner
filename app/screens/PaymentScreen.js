@@ -11,11 +11,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import SafeSpinner from "../components/SafeSpinner";
 import LottieView from "lottie-react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import RazorpayCheckout from "react-native-razorpay";
 import { useAuth } from "../context/NewAuthContext";
 import { Ionicons, FontAwesome5 } from "@expo/vector-icons";
 import { useTheme } from "../context/ThemeContext";
 import apiService from "../lib/apiService";
+import { collectAndVerifyPayment } from "../lib/paymentCheckout";
 import Toast from "react-native-toast-message";
 import Constants from 'expo-constants';
 
@@ -60,7 +60,6 @@ const PaymentScreen = ({ navigation }) => {
       setIsLoading(true);
 
       const parsedAmount = parseFloat(amount);
-      // Validate amount
       if (!amount || parsedAmount <= 0) {
         Toast.show({
           type: "error",
@@ -70,74 +69,36 @@ const PaymentScreen = ({ navigation }) => {
         return;
       }
 
-      await apiService.init(); // Initialize API service with token
-
-      // NEW SECURE FLOW
-
-      // 1. Create order on backend
-      const orderResponse = await apiService.createPaymentOrder(
-        parsedAmount,
-        "WALLET_DEPOSIT"
-      );
-
-      if (!orderResponse.success) {
-        throw new Error(orderResponse.message || "Failed to initialize payment order");
-      }
-
-      const { order } = orderResponse;
-
-      const options = {
+      const result = await collectAndVerifyPayment({
+        amount: parsedAmount,
+        type: "WALLET_DEPOSIT",
         description: "Add ₹" + amount + " to wallet",
-        image: pic,
-        currency: order.currency,
-        key: order.key,
-        amount: order.amount,
-        order_id: order.id,
-        name: name,
-        prefill: {
-          email: email,
-          phone: userProfile?.mobileNumber || "",
-          name: name,
-        },
-        theme: { color: "#4B0082" },
-      };
+        name,
+        email,
+        phone: userProfile?.mobileNumber || userData?.mobile || "",
+        pictureUrl: pic,
+      });
 
-      try {
-        const razorpayResponse = await RazorpayCheckout.open(options);
-
-        // 2. Verify payment on backend
-        const verificationResult = await apiService.verifyPayment({
-          razorpay_order_id: razorpayResponse.razorpay_order_id,
-          razorpay_payment_id: razorpayResponse.razorpay_payment_id,
-          razorpay_signature: razorpayResponse.razorpay_signature
+      if (result.cancelled) {
+        Toast.show({
+          type: "info",
+          text1: "Payment Cancelled",
+          text2: "You cancelled the payment",
         });
-
-        if (verificationResult.success) {
-          setPaymentSuccess(true);
-          await refreshUserData();
-          Toast.show({
-            type: "success",
-            text1: "Payment Successful",
-            text2: "₹" + amount + " added to your wallet!",
-          });
-        } else {
-          throw new Error(verificationResult.message || "Payment verification failed");
-        }
-      } catch (error) {
-        if (
-          error?.code === 0 ||
-          error?.description === "Payment Cancelled" ||
-          error?.error?.description === "Payment Cancelled"
-        ) {
-          Toast.show({
-            type: "info",
-            text1: "Payment Cancelled",
-            text2: "You cancelled the payment",
-          });
-          return;
-        }
-        throw error;
+        return;
       }
+
+      if (!result.success) {
+        throw new Error(result.message || "Payment failed");
+      }
+
+      setPaymentSuccess(true);
+      await refreshUserData();
+      Toast.show({
+        type: "success",
+        text1: "Payment Successful",
+        text2: "₹" + amount + " added to your wallet!",
+      });
     } catch (error) {
       console.error("Payment error:", error);
       Toast.show({

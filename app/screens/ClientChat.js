@@ -1078,7 +1078,7 @@ const ClientChat = ({ route, navigation }) => {
       }
 
       if (res && res.requiresPayment) {
-        // Pay only the shortfall through Razorpay, then assign again with the reserved amount
+        // Pay only the shortfall through the active payment gateway, then assign again with the reserved amount
         const shortfall = Number(res.shortfall) || Number(res.additionalAmount) || 0;
         Alert.alert(
           "Additional Payment Required",

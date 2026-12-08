@@ -1856,12 +1856,18 @@ class ApiService {
     }
   }
 
-  // Create Razorpay payment order
-  async createPaymentOrder(amount, description = "", type = "WALLET_DEPOSIT") {
+  // Create payment order on the active gateway (Razorpay or Cashfree).
+  // Accepts either an options object or legacy (amount, description, type) args.
+  async createPaymentOrder(amountOrOptions, description = "", type = "WALLET_DEPOSIT") {
     try {
+      const payload =
+        amountOrOptions && typeof amountOrOptions === "object"
+          ? amountOrOptions
+          : { amount: amountOrOptions, description, type };
+
       const response = await this.makeRequest("/payments/create-order", {
         method: "POST",
-        body: JSON.stringify({ amount, description, type }),
+        body: JSON.stringify(payload),
       });
       return response;
     } catch (error) {
@@ -1869,7 +1875,7 @@ class ApiService {
     }
   }
 
-  // Verify Razorpay payment
+  // Verify payment for the active gateway (Razorpay or Cashfree payload)
   async verifyPayment(paymentData) {
     try {
       const response = await this.makeRequest("/payments/verify-payment", {

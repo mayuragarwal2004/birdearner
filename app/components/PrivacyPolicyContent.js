@@ -77,7 +77,7 @@ export const PRIVACY_POLICY_CONTENT = [
   {
     t: "ul",
     items: [
-      "Razorpay (for secure payments)",
+      "Razorpay / Cashfree (for secure payments)",
       "Google Maps API (for onsite service coordination)",
       "Firebase (for notifications and app infrastructure)",
     ],

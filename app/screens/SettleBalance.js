@@ -10,11 +10,11 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import SafeSpinner from "../components/SafeSpinner";
 import LottieView from "lottie-react-native";
-import RazorpayCheckout from "react-native-razorpay";
 import { useAuth } from "../context/NewAuthContext";
 import { Ionicons, FontAwesome5 } from "@expo/vector-icons";
 import { useTheme } from "../context/ThemeContext";
 import apiService from "../lib/apiService";
+import { collectAndVerifyPayment } from "../lib/paymentCheckout";
 import Toast from "react-native-toast-message";
 
 const SettleBalanceScreen = ({ navigation }) => {
@@ -66,71 +66,35 @@ const SettleBalanceScreen = ({ navigation }) => {
                 return;
             }
 
-            await apiService.init();
+            const result = await collectAndVerifyPayment({
+                amount: parsedAmount,
+                type: "SETTLEMENT",
+                description: "Settle outstanding balance of ₹" + amount,
+                name,
+                email,
+                phone: userProfile?.mobileNumber || userData?.mobile || "",
+                pictureUrl: pic,
+            });
 
-            // NEW SECURE FLOW
+            if (result.cancelled) {
+                Toast.show({
+                    type: "info",
+                    text1: "Payment Cancelled",
+                });
+                return;
+            }
 
-            // 1. Create order on backend (Type: SETTLEMENT)
-            const orderResponse = await apiService.createPaymentOrder(
-                parsedAmount, 
-                "Outstanding Balance Settlement",
-                "SETTLEMENT"
-            );
+            if (!result.success) {
+                throw new Error(result.message || "Settlement verification failed");
+            }
 
-                if (!orderResponse.success) {
-                    throw new Error(orderResponse.message || "Failed to initialize settlement order");
-                }
-
-                const { order } = orderResponse;
-
-                const options = {
-                    description: "Settle outstanding balance of ₹" + amount,
-                    image: pic,
-                    currency: order.currency,
-                    key: order.key,
-                    amount: order.amount,
-                    order_id: order.id,
-                    name: "Bird Earner Settlement",
-                    prefill: {
-                        email: email,
-                        phone: userProfile?.mobileNumber || "",
-                        name: name,
-                    },
-                    theme: { color: "#6A0DAD" },
-                };
-
-                try {
-                    const razorpayResponse = await RazorpayCheckout.open(options);
-
-                    // 2. Verify payment on backend
-                    const verificationResult = await apiService.verifyPayment({
-                        razorpay_order_id: razorpayResponse.razorpay_order_id,
-                        razorpay_payment_id: razorpayResponse.razorpay_payment_id,
-                        razorpay_signature: razorpayResponse.razorpay_signature
-                    });
-
-                    if (verificationResult.success) {
-                        setPaymentSuccess(true);
-                        await refreshUserData();
-                        Toast.show({
-                            type: "success",
-                            text1: "Settlement Successful",
-                            text2: "Your balance has been updated!",
-                        });
-                    } else {
-                        throw new Error(verificationResult.message || "Settlement verification failed");
-                    }
-
-                } catch (error) {
-                    if (error?.code === 0 || error?.description === "Payment Cancelled") {
-                        Toast.show({
-                            type: "info",
-                            text1: "Payment Cancelled",
-                        });
-                        return;
-                    }
-                    throw error;
-                }
+            setPaymentSuccess(true);
+            await refreshUserData();
+            Toast.show({
+                type: "success",
+                text1: "Settlement Successful",
+                text2: "Your balance has been updated!",
+            });
         } catch (error) {
             console.error("Settlement error:", error);
             Toast.show({
