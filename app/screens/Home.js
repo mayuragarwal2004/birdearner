@@ -15,7 +15,6 @@ import {
   Bell,
   Crown,
   Clock,
-  Flag,
   ChatCircleText,
   Wallet,
   CreditCard,
@@ -110,7 +109,6 @@ const getFreelancerProfileCompletion = (userData, userProfile) => {
 const HomeScreen = () => {
   const { userData, userProfile } = useAuth();
   const [profilePercentage, setProfilePercentage] = useState(20);
-  const [flagsCount, setFlagsCount] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [CompletedOrders, setCompletedOrders] = useState(0);
   const [activeOrders, setActiveOrders] = useState(0);
@@ -123,10 +121,6 @@ const HomeScreen = () => {
     : "-";
   const averageRating = Number(profileStats?.stats?.averageRating || 0).toFixed(1);
   const responseRate = profileStats?.stats?.responseRate ?? 0;
-  const flagsDisplay =
-    profileStats?.profile?.flagsCount !== undefined && profileStats?.profile?.flagsCount !== null
-      ? String(profileStats.profile.flagsCount)
-      : "NA";
   const [notifications, setNotifications] = useState([]);
   const [loadingNotifications, setLoadingNotifications] = useState(false);
   const navigation = useNavigation();
@@ -177,7 +171,6 @@ const HomeScreen = () => {
 
   useEffect(() => {
     setProfilePercentage(getFreelancerProfileCompletion(userData, userProfile));
-    setFlagsCount(0);
   }, [userData, userProfile]);
 
   const handleCompleteProfile = () => {
@@ -296,7 +289,6 @@ const HomeScreen = () => {
                     <Text style={styles.profileStatLabel}>Success Score</Text>
                   </View>
                 </View>
-                <View style={styles.gridVerticalDivider} />
                 <View style={styles.profileStatItemSmall}>
                   <Star size={18} color="#5B21B6" weight="regular" />
                   <View style={styles.profileStatTextCol}>
@@ -306,10 +298,7 @@ const HomeScreen = () => {
                 </View>
               </View>
 
-              {/* Horizontal Line */}
-              <View style={styles.gridHorizontalDivider} />
-
-              {/* Bottom Row: Avg Response, Flags, Response Rate */}
+              {/* Bottom Row: Avg Response, Response Rate */}
               <View style={styles.profileStatsRowBottom}>
                 <View style={styles.profileStatItemMicro}>
                   <Clock size={16} color="#5B21B6" />
@@ -318,15 +307,6 @@ const HomeScreen = () => {
                     <Text style={styles.profileStatLabel}>Avg. Response Time</Text>
                   </View>
                 </View>
-                <View style={styles.gridVerticalDividerSmall} />
-                <View style={styles.profileStatItemMicro}>
-                  <Flag size={16} color="#5B21B6" />
-                  <View style={styles.profileStatTextCol}>
-                    <Text style={styles.profileStatValue}>{flagsDisplay}</Text>
-                    <Text style={styles.profileStatLabel}>Flags</Text>
-                  </View>
-                </View>
-                <View style={styles.gridVerticalDividerSmall} />
                 <View style={styles.profileStatItemMicro}>
                   <ChatCircleText size={16} color="#5B21B6" />
                   <View style={styles.profileStatTextCol}>
@@ -775,6 +755,7 @@ const getStyles = (currentTheme, isDark, bottomInset = 0) => {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
+      marginTop: 12,
     },
     profileStatItemSmall: {
       flexDirection: "row",
@@ -799,23 +780,6 @@ const getStyles = (currentTheme, isDark, bottomInset = 0) => {
     profileStatLabel: {
       fontSize: 9,
       color: subText,
-    },
-    gridVerticalDivider: {
-      width: 1,
-      height: 28,
-      backgroundColor: border,
-      marginHorizontal: 4,
-    },
-    gridVerticalDividerSmall: {
-      width: 1,
-      height: 24,
-      backgroundColor: border,
-      marginHorizontal: 2,
-    },
-    gridHorizontalDivider: {
-      height: 1,
-      backgroundColor: border,
-      marginVertical: 8,
     },
     widgetCardWhite: {
       backgroundColor: cardBg,

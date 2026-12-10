@@ -46,8 +46,6 @@ const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PROMO_WIDTH = SCREEN_WIDTH - 40;
 // Every banner has this height, so the image and the text band fit in the same card size
 const PROMO_HEIGHT = 340;
-// Fixed height of the text band under an image banner, so the image area is the same size on every banner
-const PROMO_BAND_HEIGHT = 120;
 
 const formatSchedule = (deadline) => {
   if (!deadline) return "Schedule not set";
@@ -142,7 +140,6 @@ const ClientHomeScreen = () => {
   const [notifications, setNotifications] = useState([]);
   const [loadingJobs, setLoadingJobs] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [promoIndex, setPromoIndex] = useState(0);
   const [profilePercentage, setProfilePercentage] = useState(20);
   const [addressPickerOpen, setAddressPickerOpen] = useState(false);
   const [banners, setBanners] = useState([]);
@@ -426,11 +423,6 @@ const ClientHomeScreen = () => {
     }
   };
 
-  const onPromoScroll = (event) => {
-    const index = Math.round(event.nativeEvent.contentOffset.x / PROMO_WIDTH);
-    setPromoIndex(index);
-  };
-
   const renderOngoingJob = (item, index) => {
     const details = item.jobDetails;
     if (!details) return null;
@@ -586,14 +578,14 @@ const ClientHomeScreen = () => {
             style={{ height: PROMO_HEIGHT }}
             pagingEnabled
             showsHorizontalScrollIndicator={false}
-            onScroll={onPromoScroll}
-            scrollEventThrottle={16}
             contentContainerStyle={styles.promoPager}
             decelerationRate="fast"
             snapToInterval={PROMO_WIDTH + 12}
             snapToAlignment="start"
           >
-            {displayBanners.map((promo) => {
+            {[displayBanners.find((promo) => promo.imageUrl) || displayBanners[0]]
+              .filter(Boolean)
+              .map((promo) => {
               const onBannerPress = () =>
                 promo.isScratchOffer
                   ? setScratchModalId(promo.id)
@@ -638,8 +630,7 @@ const ClientHomeScreen = () => {
                 </View>
               );
 
-              // Banners with an admin image: the image sits on top, with the title, subtitle and button below it.
-              // The admin's background colour is used behind the image, the text and the button.
+              // Banners with an admin image: the image fills the whole card — no title, subtitle or button.
               const bannerBackground = promo.backgroundColor || (isDark ? "#2A2034" : "#F3EAFF");
               if (promo.imageUrl) {
                 return (
@@ -655,32 +646,6 @@ const ClientHomeScreen = () => {
                         style={styles.promoImage}
                         resizeMode="cover"
                       />
-                    </View>
-                    <View style={[styles.promoOverlay, { backgroundColor: bannerBackground }]}>
-                      <View style={styles.promoOverlayText}>
-                        <Text
-                          numberOfLines={2}
-                          style={[styles.promoOverlayTitle, promo.textColor ? { color: promo.textColor } : null]}
-                        >
-                          {promo.title}
-                        </Text>
-                        {!!promo.subtitle && (
-                          <Text
-                            numberOfLines={1}
-                            style={[styles.promoOverlaySubtitle, promo.textColor ? { color: promo.textColor, opacity: 0.85 } : null]}
-                          >
-                            {promo.subtitle}
-                          </Text>
-                        )}
-                      </View>
-                      <View
-                        style={[
-                          styles.promoOverlayCta,
-                          promo.accentColor ? { backgroundColor: promo.accentColor } : null,
-                        ]}
-                      >
-                        <Text style={styles.promoOverlayCtaText}>{`${promo.ctaLabel || "Book now"} ›`}</Text>
-                      </View>
                     </View>
                   </TouchableOpacity>
                 );
@@ -698,14 +663,6 @@ const ClientHomeScreen = () => {
               );
             })}
           </KeyboardAwareScrollView>
-          <View style={styles.dotsRow}>
-            {displayBanners.map((promo, index) => (
-              <View
-                key={promo.id || index}
-                style={[styles.dot, index === promoIndex && styles.dotActive]}
-              />
-            ))}
-          </View>
         </View>
 
         {/* Service lists */}
@@ -999,45 +956,11 @@ const getStyles = (currentTheme, isDark, bottomInset = 0) => {
       alignSelf: "flex-start",
     },
     promoImageBox: {
-      height: PROMO_HEIGHT - PROMO_BAND_HEIGHT,
+      height: PROMO_HEIGHT,
     },
     promoImage: {
       width: "100%",
       height: "100%",
-    },
-    promoOverlay: {
-      height: PROMO_BAND_HEIGHT,
-      justifyContent: "center",
-      alignItems: "flex-start",
-      gap: 10,
-      overflow: "hidden",
-      paddingHorizontal: 14,
-      paddingVertical: 12,
-    },
-    promoOverlayText: {
-      alignSelf: "stretch",
-    },
-    promoOverlayTitle: {
-      color: "#1F1F1F",
-      fontSize: 15,
-      fontWeight: "700",
-      lineHeight: 20,
-    },
-    promoOverlaySubtitle: {
-      color: "#5F6368",
-      fontSize: 11,
-      marginTop: 3,
-    },
-    promoOverlayCta: {
-      backgroundColor: "#AECBFA",
-      borderRadius: 999,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-    },
-    promoOverlayCtaText: {
-      color: "#1F1F1F",
-      fontSize: 13,
-      fontWeight: "700",
     },
     promoCopy: {
       flex: 1,
@@ -1070,23 +993,6 @@ const getStyles = (currentTheme, isDark, bottomInset = 0) => {
       color: "#FFFFFF",
       fontSize: 12,
       fontWeight: "700",
-    },
-    dotsRow: {
-      flexDirection: "row",
-      justifyContent: "center",
-      gap: 6,
-      marginTop: 8,
-      marginBottom: 4,
-    },
-    dot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: isDark ? "#3F3F46" : "#D6D3DE",
-    },
-    dotActive: {
-      width: 16,
-      backgroundColor: PURPLE,
     },
     section: {
       marginTop: 16,

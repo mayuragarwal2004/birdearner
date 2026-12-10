@@ -273,7 +273,7 @@ const ProfileOverview = ({ navigation }) => {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: currentTheme.cardBackground || '#FFF' }]}>
             <Text style={[styles.modalTitle, { color: currentTheme.text || '#000' }]}>Profile Overview Help</Text>
-            <Text style={styles.modalText}>
+            <Text style={[styles.modalText, isDark && { color: '#CBD5E1' }]}>
               This screen provides a summary of your profile performance. You can track your success score, rating, and response rate. Use the filter to view performance from different time periods.
             </Text>
             <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setShowHelp(false)}>
@@ -291,13 +291,13 @@ const ProfileOverview = ({ navigation }) => {
             {filterOptions.map((opt, i) => (
               <TouchableOpacity 
                 key={i} 
-                style={styles.filterOption} 
+                style={[styles.filterOption, isDark && { borderBottomColor: '#333' }]} 
                 onPress={() => {
                   setSelectedFilter(opt);
                   setShowFilter(false);
                 }}
               >
-                <Text style={[styles.filterOptionText, selectedFilter === opt && { color: '#7C3AED', fontWeight: 'bold' }]}>{opt}</Text>
+                <Text style={[styles.filterOptionText, isDark && { color: '#E5E7EB' }, selectedFilter === opt && { color: isDark ? '#C4B5FD' : '#7C3AED', fontWeight: 'bold' }]}>{opt}</Text>
               </TouchableOpacity>
             ))}
             <TouchableOpacity style={styles.modalCloseBtn} onPress={() => setShowFilter(false)}>
