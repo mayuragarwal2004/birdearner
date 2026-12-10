@@ -7,8 +7,6 @@ import { useTheme } from '../context/ThemeContext';
 const SecurityScreen = ({ navigation }) => {
     const dummyData = [
         { title: 'Two-Factor Authentication', description: 'Add an extra layer of security to your account.', route: 'TwoFactorAuth' },
-        { title: 'Change Security Questions', description: 'Update your security questions for account recovery.' },
-        { title: 'Manage Trusted Devices', description: 'View and remove devices you trust.', route: 'ManageTrustedDevices' },
         { title: 'Account Activity', description: 'Review recent account activity for unusual behavior.' },
     ];
 

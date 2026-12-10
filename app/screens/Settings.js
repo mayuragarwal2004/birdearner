@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { ArrowRight } from "lucide-react-native";
 import Toast from "react-native-toast-message";
 import { useAuth } from "../context/NewAuthContext";
 import { useTheme } from "../context/ThemeContext";
@@ -427,7 +428,7 @@ const SettingsScreen = ({ navigation }) => {
                 accessibilityRole="button"
                 accessibilityLabel={`Setup ${missingProfile === "CLIENT" ? "Client" : "Freelancer"} Profile`}
               >
-                <Text style={styles.setupArrowText}>→</Text>
+                <ArrowRight size={20} color="#FFFFFF" strokeWidth={2.5} />
               </TouchableOpacity>
             )}
           </View>
@@ -616,11 +617,6 @@ const getStyles = (currentTheme, isDark, bottomInset = 0) => {
       alignItems: "center",
       justifyContent: "flex-end",
       paddingRight: 4,
-    },
-    setupArrowText: {
-      color: "#FFFFFF",
-      fontSize: 22,
-      fontWeight: "700",
     },
     section: {
       marginBottom: 18,
