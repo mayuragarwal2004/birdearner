@@ -1427,7 +1427,7 @@ class ApiService {
   }
 
   // Service endpoints
-  // Returns services with structure: { id, name, category, description, imageUrl, isActive, createdAt, updatedAt }
+  // Returns services with structure: { id, name, category, description, imageUrl, isActive, showOnHome, homeOrder, createdAt, updatedAt }
   async getAllServices(category = null, isActive = true) {
     const queryParams = new URLSearchParams();
     if (category) queryParams.append("category", category);
@@ -1441,6 +1441,13 @@ class ApiService {
 
   async getServicesByCategory(category) {
     const response = await this.makeRequest(`/services/category/${category}`);
+    return response.data;
+  }
+
+  // Services the admin picked for the home page, in the admin order.
+  // Returns an empty list when no service is marked for the home page.
+  async getHomepageServices() {
+    const response = await this.makeRequest("/services?homepage=true");
     return response.data;
   }
 

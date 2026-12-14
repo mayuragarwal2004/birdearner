@@ -44,8 +44,10 @@ const DEEP_PURPLE = "#4B0082";
 const placeholderImageURL = "https://picsum.photos/seed/";
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PROMO_WIDTH = SCREEN_WIDTH - 40;
-// Every banner has this height, so the image and the text band fit in the same card size
-const PROMO_HEIGHT = 340;
+// Home promos accept 16:9 banner images. The card keeps that same shape, so the
+// image is shown whole: no stretching and no cut-off edges.
+const PROMO_ASPECT = 9 / 16;
+const PROMO_HEIGHT = Math.round(PROMO_WIDTH * PROMO_ASPECT);
 
 const formatSchedule = (deadline) => {
   if (!deadline) return "Schedule not set";
@@ -644,7 +646,7 @@ const ClientHomeScreen = () => {
                       <Image
                         source={{ uri: apiService.loadImageURI(promo.imageUrl) }}
                         style={styles.promoImage}
-                        resizeMode="cover"
+                        resizeMode="contain"
                       />
                     </View>
                   </TouchableOpacity>
@@ -959,6 +961,7 @@ const getStyles = (currentTheme, isDark, bottomInset = 0) => {
       alignSelf: "flex-start",
     },
     promoImageBox: {
+      width: "100%",
       height: PROMO_HEIGHT,
     },
     promoImage: {

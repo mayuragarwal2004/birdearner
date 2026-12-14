@@ -20,6 +20,8 @@ import { useTheme } from "../context/ThemeContext";
 
 const PURPLE = "#7B2CFF";
 const placeholderImageURL = "https://picsum.photos/seed/";
+// Keep each home row short. The full list stays on the service listing screen.
+const HOME_ROW_LIMIT = 8;
 
 
 
@@ -38,13 +40,48 @@ const ClientHomeServiceFinder = forwardRef(({ search = "" }, ref) => {
 
   const fetchServices = async () => {
     try {
-      const services = await apiService.getAllServices();
-      const list = Array.isArray(services) ? services : [];
-      setFreelanceServices(list.filter((s) => s.category === "FREELANCE"));
-      setHouseholdServices(list.filter((s) => s.category === "HOUSEHOLD"));
+      // The admin picks and orders these services in the web panel.
+      const homeServices = await apiService.getHomepageServices();
+      const picked = Array.isArray(homeServices) ? homeServices : [];
+
+      const needsFallback =
+        !picked.some((s) => s.category === "FREELANCE") ||
+        !picked.some((s) => s.category === "HOUSEHOLD");
+
+      let allServices = [];
+      if (needsFallback) {
+        const fetched = await apiService.getAllServices();
+        allServices = Array.isArray(fetched) ? fetched : [];
+      }
+
+      const forCategory = (category) => {
+        const fromHome = picked.filter((s) => s.category === category);
+        const list = fromHome.length
+          ? fromHome
+          : allServices.filter((s) => s.category === category);
+        return list.slice(0, HOME_ROW_LIMIT);
+      };
+
+      setFreelanceServices(forCategory("FREELANCE"));
+      setHouseholdServices(forCategory("HOUSEHOLD"));
     } catch (error) {
       if (!error?.isAuthError) {
         console.error("Error fetching services:", error);
+      }
+      // If the home page list fails, show the full list so the screen still works.
+      try {
+        const fallback = await apiService.getAllServices();
+        const list = Array.isArray(fallback) ? fallback : [];
+        setFreelanceServices(
+          list.filter((s) => s.category === "FREELANCE").slice(0, HOME_ROW_LIMIT)
+        );
+        setHouseholdServices(
+          list.filter((s) => s.category === "HOUSEHOLD").slice(0, HOME_ROW_LIMIT)
+        );
+      } catch (fallbackError) {
+        if (!fallbackError?.isAuthError) {
+          console.error("Error fetching all services:", fallbackError);
+        }
       }
     }
   };
@@ -107,6 +144,7 @@ const ClientHomeServiceFinder = forwardRef(({ search = "" }, ref) => {
               : `${placeholderImageURL}${encodeURIComponent(item.name)}/160/160`,
           }}
           style={[styles.serviceImage, rounded && styles.serviceImageRound]}
+          resizeMode="cover"
         />
         <Text style={styles.serviceText} numberOfLines={2}>
           {item.name}

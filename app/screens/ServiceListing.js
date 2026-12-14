@@ -105,6 +105,7 @@ const ServiceListingScreen = ({ navigation, route }) => {
               : `${placeholderImageURL}${encodeURIComponent(item.name)}/200/200`,
           }}
           style={styles.cardImage}
+          resizeMode="cover"
         />
         <Text style={styles.cardName} numberOfLines={2}>
           {item.name}
@@ -242,7 +243,8 @@ const getStyles = (theme, isDark) => {
     },
     cardImage: {
       width: "100%",
-      height: 130,
+      // Square, the same shape as the cropped service image.
+      aspectRatio: 1,
       backgroundColor: soft,
     },
     cardName: {
