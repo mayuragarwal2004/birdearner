@@ -700,7 +700,9 @@ const ClientHomeScreen = () => {
           )}
         </View>
 
-        {/* Offers & Discounts — admin-configured or default fallback */}
+        {/* Offers & Discounts — admin-configured or default fallback.
+            The whole section (heading included) is hidden when there is nothing to scroll. */}
+        {homeOffers.length > 0 && (
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>Offers & Discounts</Text>
@@ -787,6 +789,7 @@ const ClientHomeScreen = () => {
             })}
           </KeyboardAwareScrollView>
         </View>
+        )}
       </KeyboardAwareScrollView>
 
       <DraggableFab
